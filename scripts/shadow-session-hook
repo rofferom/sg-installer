@@ -1,0 +1,48 @@
+#!/bin/sh
+# shadow-session-hook -- auto-arming hook for the live-USB stick.
+#
+# This runs on the system already installed on the board, not on ours: that
+# system's root session executes /shadow-session-hook from a GPT partition
+# named literally "data" at the first session after a cold boot. The hook
+# points the on-device U-Boot at this stick's live system by writing the
+# `preboot` variable into the stored U-Boot environment, then reboots. On that
+# reboot U-Boot runs preboot before bootcmd:
+#
+#     usb start; sysboot usb 0:1 any ${scriptaddr} /extlinux/extlinux.conf
+#
+# which boots the stick's FAT boot partition (sgboot, partition 1) and its live
+# image.
+#
+# Properties:
+#   - writes only the eMMC U-Boot env, through the installed system's own
+#     fw_setenv, never the stick (the installed system mounts the hook's
+#     filesystem read-only);
+#   - names no A/B variable (distro_bootpart / next_distro_bootpart / bootnb /
+#     failnb); `preboot` is outside that namespace, so it cannot select or
+#     brick a slot;
+#   - idempotent: if preboot is already armed it exits without rebooting, so a
+#     board that boots the installed system again with the stick inserted
+#     does not reboot-loop.
+#
+# To disarm later, on any booted system:  fw_setenv preboot
+set -eu
+
+PREBOOT='usb start; sysboot usb 0:1 any ${scriptaddr} /extlinux/extlinux.conf'
+
+log() {
+	echo "shadow-session-hook: $*"
+	echo "shadow-session-hook: $*" > /dev/kmsg 2>/dev/null || true
+}
+
+cur=$(fw_printenv -n preboot 2>/dev/null || true)
+if [ "$cur" = "$PREBOOT" ]; then
+	log "preboot already armed; nothing to do"
+	exit 0
+fi
+
+log "arming U-Boot preboot for USB live boot"
+fw_setenv preboot "$PREBOOT"
+sync
+log "armed; rebooting into the stick"
+sleep 1
+reboot
