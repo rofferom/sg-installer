@@ -1,4 +1,4 @@
-//! Core of the Shadow Ghost USB installer:
+//! Shared core of the Shadow Ghost installer and SSH updater:
 //! manifest parsing, image verification, slot writing with read-back, and
 //! U-Boot environment handling.
 
@@ -8,6 +8,7 @@ pub mod manifest;
 pub mod media;
 pub mod tools;
 pub mod uboot;
+pub mod update;
 
 use manifest::{Payload, System};
 use std::error::Error;
