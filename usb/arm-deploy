@@ -1,0 +1,51 @@
+#!/bin/sh
+# Installed as sg-arm-deploy on Wrynose and as the deploy hook on the stick.
+set -eu
+
+case ${0##*/} in
+    shadow-session-hook)
+        separator=' '
+        fallback=shadow_bootcmd
+        expire='env default -a; saveenv; reset'
+        ;;
+    sg-arm-deploy)
+        [ "$#" -eq 0 ] || { echo "Usage: sg-arm-deploy" >&2; exit 1; }
+        separator='='
+        fallback=sg_bootcmd
+        expire='setenv usbupd_boot; setenv usbupd_try; setenv usbupd_limit; setenv bootcmd run sg_bootcmd; saveenv; reset'
+        ;;
+    *) exit 1 ;;
+esac
+
+bootcmd="run usbupd_boot; run $fallback"
+# Use a literal address as the authored shadow-ab environment does not define scriptaddr.
+hook='setexpr usbupd_try ${usbupd_try} + 1'
+hook="$hook; if test \${usbupd_try} -gt \${usbupd_limit}; then $expire"
+hook="$hook; else if saveenv; then if usb start; then"
+hook="$hook if test -e usb 0:2 /shadow-ghost-deploy; then sysboot usb 0:2 any 0x00500000 /extlinux/extlinux.conf; fi"
+hook="$hook; fi; fi; fi"
+
+batch=$(mktemp)
+trap 'rm -f "$batch"' EXIT
+if ! current=$(fw_printenv -n bootcmd 2>"$batch") || [ -s "$batch" ]; then
+    cat "$batch" >&2
+    echo "Could not read the U-Boot environment cleanly." >&2
+    exit 1
+fi
+case "$current" in
+    "$bootcmd") echo "USB deployment is already armed."; exit 0 ;;
+    "run $fallback") ;;
+    *) echo "Refusing to replace an unexpected bootcmd." >&2; exit 1 ;;
+esac
+
+printf 'usbupd_try%s0\nusbupd_limit%s3\nusbupd_boot%s%s\nbootcmd%s%s\n' \
+    "$separator" "$separator" "$separator" "$hook" "$separator" "$bootcmd" > "$batch"
+fw_setenv -s "$batch"
+sync
+echo "Armed USB deployment with these U-Boot settings."
+cat "$batch"
+if [ "$fallback" = shadow_bootcmd ]; then
+    reboot
+else
+    echo "Insert the deploy stick and reboot when ready."
+fi
