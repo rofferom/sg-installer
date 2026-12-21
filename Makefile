@@ -1,4 +1,4 @@
-# Build the installer kernel and the Armbian image.
+# Build the installer kernel, the Armbian image and the USB sticks.
 # "make help" lists the targets. Everything but the kernel goes to $(OUT).
 
 SHELL := /bin/bash
@@ -6,18 +6,23 @@ SHELL := /bin/bash
 .NOTPARALLEL:
 
 OUT ?= out
+KERNEL_DIR := build/tmp/deploy/images/shadow-ghost
 ARMBIAN_REV := $(shell git -C armbian rev-parse HEAD)
 # One image per Armbian commit. Delete it to build it again.
 ARMBIAN_IMG ?= $(OUT)/armbian-$(ARMBIAN_REV).img
+# Name of the build, recorded in the payload.
+VERSION ?= armbian-$(shell git -C armbian rev-parse --short HEAD)
 
 # Keep the variables of this Makefile out of the BitBake and Armbian builds.
 CLEAN_ENV := env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL -u MAKEOVERRIDES \
-	-u OUT -u ARMBIAN_IMG
+	-u OUT -u ARMBIAN_IMG -u VERSION -u DEV
 
 .PHONY: help
 help:
 	@echo 'make kernel                    Build the installer kernel with Yocto'
 	@echo 'make armbian                   Build the Armbian image'
+	@echo 'make deploy-stick              Make $(OUT)/deploy.img, which installs Armbian'
+	@echo 'make write-deploy DEV=/dev/sdX Write the deploy stick, after a confirmation'
 
 # BitBake finds out by itself what to build again.
 .PHONY: kernel
@@ -35,3 +40,18 @@ $(ARMBIAN_IMG):
 		RELEASE=trixie BUILD_MINIMAL=yes BUILD_DESKTOP=no KERNEL_CONFIGURE=no
 	cp --sparse=always --preserve=timestamps \
 		"$$(ls -t armbian/output/images/Armbian-*_Shadow-ghost_*.img | head -n 1)" $@
+
+.PHONY: deploy-stick
+deploy-stick: kernel $(ARMBIAN_IMG)
+	mkdir -p $(OUT)
+	rm -rf $(OUT)/armbian-payload
+	scripts/make-armbian-payload.sh $(ARMBIAN_IMG) current $(ARMBIAN_REV) \
+		$(VERSION) $(OUT)/armbian-payload
+	scripts/make-deploy-usb.sh --image $(KERNEL_DIR)/Image-initramfs-shadow-ghost.bin \
+		--dtb $(KERNEL_DIR)/rk3399-shadow-ghost.dtb \
+		--payload $(OUT)/armbian-payload --out $(OUT)/deploy.img
+
+.PHONY: write-deploy
+write-deploy: write-%:
+	@test -n '$(DEV)' || { echo 'usage: make $@ DEV=/dev/sdX' >&2; exit 1; }
+	scripts/write-usb.sh $(OUT)/$*.img $(DEV)
