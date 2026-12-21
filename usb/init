@@ -1,0 +1,37 @@
+#!/bin/sh
+# PID 1 for the bundled installer initramfs. BusyBox provides this shell.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+
+rescue() {
+    echo "sg-installer: $*"
+    echo "sg-installer: entering the serial rescue shell"
+    if [ -c /dev/ttyS2 ]; then
+        exec </dev/ttyS2 >/dev/ttyS2 2>&1
+    fi
+    while :; do /bin/busybox sh -i; done
+}
+
+mkdir -p /proc /sys /dev /tmp /run/lock
+/bin/busybox mount -t devtmpfs devtmpfs /dev || rescue "could not mount devtmpfs"
+exec </dev/console >/dev/console 2>&1
+/bin/busybox mount -t proc proc /proc || rescue "could not mount procfs"
+/bin/busybox mount -t sysfs sysfs /sys || rescue "could not mount sysfs"
+
+# This kernel can be booted without an explicit mode for a read-only probe.
+read -r bootargs </proc/cmdline
+case " $bootargs " in
+    *" sg_installer=dry-run "*)
+        sg-installer deploy -n || rescue "dry run ended with status $?"
+        ;;
+    *" sg_installer=deploy "*)
+        sg-installer deploy || rescue "deploy ended with status $?"
+        ;;
+    *)
+        sg-installer probe || rescue "preflight ended with status $?"
+        ;;
+esac
+sync
+echo "sg-installer: powering off. Remove the stick before the next power-on."
+/bin/busybox poweroff -f
+rescue "poweroff returned"
