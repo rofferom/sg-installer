@@ -2,6 +2,11 @@
 	path = meta-shadow-ghost
 	url = https://github.com/rofferom/meta-shadow-ghost.git
 	branch = wrynose
+[submodule "armbian"]
+	path = armbian
+	url = https://github.com/rofferom/armbian.git
+	branch = shadow-ghost
+	shallow = true
 [submodule "sources/openembedded-core"]
 	path = sources/openembedded-core
 	url = https://git.openembedded.org/openembedded-core
