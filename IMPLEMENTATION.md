@@ -23,6 +23,8 @@ use them, see [README.md](README.md).
 | `scripts/flash.sh` | Writes one slot over USB OTG with `rkdeveloptool` |
 | `Makefile` | Builds the kernel, the Armbian image and the sticks with `setup.sh` and `scripts/` |
 | `setup.sh` | Sets up the Yocto build directory from the templates in `meta-sg-installer` |
+| `container/` | Debian container for the Yocto build: `container/run.sh COMMAND`, or `make CONTAINER=yes` |
+| `armbian-loopless/` | Armbian configuration that builds the image without loop devices: `make LOOPLESS=yes` |
 | `meta-sg-installer/` | Yocto layer that builds the updater kernel from this checkout |
 | `meta-shadow-ghost/` | Submodule: the BSP layer under `meta-sg-installer` |
 | `sources/` | Submodules: `openembedded-core`, `bitbake` and `meta-yocto`, pinned to Yocto 6.0.4 |
@@ -202,6 +204,12 @@ on the disk, so Armbian grows it over the stick at the first boot.
 The script gives the root a new UUID, in the superblock, `extlinux.conf` and
 `/etc/fstab`. A box can then hold the same Armbian build on its eMMC without
 the stick starting that one.
+
+With `LOOPLESS=yes`, the scripts in `armbian-loopless/` replace the two Armbian
+functions that partition the image and copy the root into it. They fill the
+ext4 file system with `mkfs.ext4 -d` and support only this board's layout, one
+ext4 partition and no U-Boot. They are copies of the functions in
+`armbian/lib/functions/image/`: compare them when the submodule changes.
 
 ## SSH update
 

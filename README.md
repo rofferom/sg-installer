@@ -11,7 +11,8 @@ pre-installed system, and update it afterwards.
 ## What you need
 
 - A Linux host that can run Yocto builds, see the
-  [Yocto system requirements](https://docs.yoctoproject.org/6.0/ref-manual/system-requirements.html).
+  [Yocto system requirements](https://docs.yoctoproject.org/6.0/ref-manual/system-requirements.html),
+  or any Linux host with Docker.
 - A USB stick. Everything on it is erased.
 - On the host: `dosfstools`, `mtools`, `fdisk`, `e2fsprogs` and `python3`.
 
@@ -33,8 +34,9 @@ pre-installed system, and update it afterwards.
    make deploy-stick
    ```
 
-   The Armbian build needs loop devices, so it does not work with rootless
-   Docker.
+   Add `CONTAINER=yes` to run the Yocto build in a Docker container. The
+   Armbian build needs loop devices, which rootless Docker does not give: add
+   `LOOPLESS=yes` there, also to `make live-stick`.
 
 3. Write it to the stick. This checks that the device is a removable USB disk
    and asks you to confirm:

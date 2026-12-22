@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""as-builder -- run a command as the builder user under rootless Docker.
+
+Usage: as-builder <uid> <gid> <command> [args...]
+
+Under rootless Docker the host user is root inside the container, and the image's
+builder user maps to an unrelated subordinate UID, so builder cannot write to the
+bind-mounted workspace. BitBake, however, refuses to run as root. container/run.sh
+therefore starts the container as root and runs the command through this helper, which
+enters a new user namespace where the container root (the host user) appears as
+<uid>:<gid> (the builder user). Files are then written as the host user, and BitBake sees
+an ordinary user. Needs unshare(CLONE_NEWUSER), allowed with
+--security-opt seccomp=unconfined.
+"""
+import ctypes
+import os
+import sys
+
+CLONE_NEWUSER = 0x10000000
+
+
+def main():
+    if len(sys.argv) < 4:
+        sys.exit(__doc__)
+    uid, gid = int(sys.argv[1]), int(sys.argv[2])
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.unshare(CLONE_NEWUSER) != 0:
+        err = ctypes.get_errno()
+        sys.exit('as-builder: unshare(CLONE_NEWUSER) failed: %s' % os.strerror(err))
+    with open('/proc/self/setgroups', 'w') as f:
+        f.write('deny')
+    with open('/proc/self/uid_map', 'w') as f:
+        f.write('%d 0 1' % uid)
+    with open('/proc/self/gid_map', 'w') as f:
+        f.write('%d 0 1' % gid)
+    # The image's /home/builder belongs to an unmapped UID here: use a writable HOME.
+    home = '/tmp/home-builder'
+    os.makedirs(home, exist_ok=True)
+    os.environ.update(HOME=home, USER='builder', LOGNAME='builder')
+    os.execvp(sys.argv[3], sys.argv[3:])
+
+
+if __name__ == '__main__':
+    main()
