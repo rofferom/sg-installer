@@ -1,0 +1,8 @@
+MACHINE = "shadow-ghost"
+DISTRO = "poky"
+INIT_MANAGER = "systemd"
+
+# Bundle the installer initramfs into the kernel.
+require conf/include/sg-installer.inc
+
+CONF_VERSION = "2"

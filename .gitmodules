@@ -1,0 +1,19 @@
+[submodule "meta-shadow-ghost"]
+	path = meta-shadow-ghost
+	url = https://github.com/rofferom/meta-shadow-ghost.git
+	branch = wrynose
+[submodule "sources/openembedded-core"]
+	path = sources/openembedded-core
+	url = https://git.openembedded.org/openembedded-core
+	branch = wrynose
+	shallow = true
+[submodule "sources/bitbake"]
+	path = sources/bitbake
+	url = https://git.openembedded.org/bitbake
+	branch = 2.18
+	shallow = true
+[submodule "sources/meta-yocto"]
+	path = sources/meta-yocto
+	url = https://git.yoctoproject.org/meta-yocto
+	branch = wrynose
+	shallow = true

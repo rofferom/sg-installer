@@ -1,0 +1,1 @@
+Shadow Ghost installer kernel, Yocto 6.0 "Wrynose".

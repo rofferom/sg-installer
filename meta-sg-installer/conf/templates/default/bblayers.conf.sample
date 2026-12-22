@@ -1,0 +1,12 @@
+LCONF_VERSION = "7"
+
+BBPATH = "${TOPDIR}"
+BBFILES ?= ""
+
+# ##OEROOT## is sources/openembedded-core.
+BBLAYERS ?= " \
+  ##OEROOT##/meta \
+  ##OEROOT##/../meta-yocto/meta-poky \
+  ##OEROOT##/../../meta-shadow-ghost \
+  ##OEROOT##/../../meta-sg-installer \
+  "

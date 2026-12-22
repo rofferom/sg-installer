@@ -1,0 +1,3 @@
+
+Build the installer kernel with:
+    bitbake virtual/kernel
