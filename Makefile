@@ -22,7 +22,9 @@ help:
 	@echo 'make kernel                    Build the installer kernel with Yocto'
 	@echo 'make armbian                   Build the Armbian image'
 	@echo 'make deploy-stick              Make $(OUT)/deploy.img, which installs Armbian'
+	@echo 'make live-stick                Make $(OUT)/live.img, which runs Armbian from USB'
 	@echo 'make write-deploy DEV=/dev/sdX Write the deploy stick, after a confirmation'
+	@echo 'make write-live DEV=/dev/sdX   Write the live stick, after a confirmation'
 
 # BitBake finds out by itself what to build again.
 .PHONY: kernel
@@ -51,7 +53,12 @@ deploy-stick: kernel $(ARMBIAN_IMG)
 		--dtb $(KERNEL_DIR)/rk3399-shadow-ghost.dtb \
 		--payload $(OUT)/armbian-payload --out $(OUT)/deploy.img
 
-.PHONY: write-deploy
-write-deploy: write-%:
+.PHONY: live-stick
+live-stick: $(ARMBIAN_IMG)
+	mkdir -p $(OUT)
+	scripts/make-armbian-live-usb.sh $(ARMBIAN_IMG) $(OUT)/live.img
+
+.PHONY: write-deploy write-live
+write-deploy write-live: write-%:
 	@test -n '$(DEV)' || { echo 'usage: make $@ DEV=/dev/sdX' >&2; exit 1; }
 	scripts/write-usb.sh $(OUT)/$*.img $(DEV)
